@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camera Matrix Lab & Studio</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            background-color: #000000;
+        }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        #canvas-container { 
+            width: 100%; 
+            height: 480px; 
+            background: radial-gradient(circle at center, #1c1c1e 0%, #0c0c0e 100%); 
+            position: relative; 
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #1c1c1e; }
+        ::-webkit-scrollbar-thumb { background: #3a3a3c; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #48484a; }
+        
+        .three-label {
+            position: absolute;
+            z-index: 10;
+            transform: translate(-50%, -100%);
+            color: #ffffff;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            padding: 2px 6px;
+            background: rgba(28, 28, 30, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 4px;
+            pointer-events: none;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+        }
+        .matrix-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            background: #111112;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid #2c2c2e;
+        }
+        .matrix-cell {
+            background: #1c1c1e;
+            border: 1px solid #3a3a3c;
+            color: #ffffff;
+            text-align: center;
+            padding: 6px 4px;
+            border-radius: 6px;
+            font-size: 11px;
+        }
+    </style>
+</head>
+<body class="text-gray-300 p-4 md:p-8 min-h-screen flex items-center justify-center">
+
+    <div class="w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        
+        <div class="lg:col-span-5 bg-[#1c1c1e] p-6 rounded-2xl border border-[#2c2c2e] flex flex-col gap-5 shadow-2xl overflow-y-auto max-h-[900px]">
+            <div>
+                <div class="text-[11px] font-semibold text-blue-400 uppercase tracking-widest mb-1">Matrix Studio</div>
+                <h1 class="text-2xl font-bold text-white tracking-tight">Camera Matrix Lab</h1>
+                <p class="text-xs text-gray-400 mt-1">Interactively model perspective pipeline structures and frustum geometry splits.</p>
+            </div>
+
+            <div class="bg-[#2c2c2e]/40 p-4 rounded-xl border border-[#2c2c2e] flex flex-col gap-4">
+                <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span> Camera Extrinsics (View)
+                </h2>
+                
+                <div>
+                    <label class="block text-[11px] font-medium text-gray-400 mb-1.5">Camera Position Vector ($Eye$)</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">X</span>
+                            <input type="number" id="camX" value="3.0" step="0.5" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">Y</span>
+                            <input type="number" id="camY" value="3.5" step="0.5" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">Z</span>
+                            <input type="number" id="camZ" value="5.0" step="0.5" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-medium text-gray-400 mb-1.5">Camera Look-At Vector ($Target$)</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">X</span>
+                            <input type="number" id="targetX" value="0.0" step="0.5" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">Y</span>
+                            <input type="number" id="targetY" value="0.5" step="0.5" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">Z</span>
+                            <input type="number" id="targetZ" value="0.0" step="0.5" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-medium text-gray-400 mb-1.5">Orientation Up Vector ($\vec{u}$)</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">X</span>
+                            <input type="number" id="upX" value="0.0" step="0.1" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">Y</span>
+                            <input type="number" id="upY" value="1.0" step="0.1" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">Z</span>
+                            <input type="number" id="upZ" value="0.0" step="0.1" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-[#2c2c2e]/40 p-4 rounded-xl border border-[#2c2c2e] flex flex-col gap-4">
+                <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Camera Intrinsics (Projection)
+                </h2>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-medium text-gray-400 mb-1">Field of View ($FOV^\circ$)</label>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <input type="number" id="fov" value="45" min="10" max="140" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-medium text-gray-400 mb-1">Aspect Ratio ($W/H$)</label>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <input type="number" id="aspect" value="1.777" step="0.001" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-medium text-gray-400 mb-1">Near Clip Plane ($n$)</label>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <input type="number" id="near" value="0.5" step="0.1" min="0.1" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-medium text-gray-400 mb-1">Far Clip Plane ($f$)</label>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <input type="number" id="far" value="6.0" step="0.5" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-7 flex flex-col gap-6">
+            
+            <div class="bg-[#1c1c1e] rounded-2xl border border-[#2c2c2e] overflow-hidden shadow-2xl relative flex flex-col">
+                <div class="px-4 py-3 border-b border-[#2c2c2e] bg-[#111112] flex justify-between items-center">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-medium text-gray-400 ml-2 tracking-wide">3D Viewport Matrix Lab</span>
+                    </div>
+                    <span class="text-[10px] text-gray-500 font-mono">Orbit: Drag | Zoom: Scroll</span>
+                </div>
+                <div id="canvas-container">
+                    <div id="labels-overlay" class="absolute inset-0 pointer-events-none"></div>
+                </div>
+            </div>
+
+            <div class="bg-[#1c1c1e] p-6 rounded-2xl border border-[#2c2c2e] flex flex-col shadow-2xl gap-4 flex-1">
+                <div>
+                    <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 flex items-center gap-2">
+                        <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span> View Matrix Matrix $V$ (Look-At Framework)
+                    </h2>
+                    <div id="viewMatrixGrid" class="matrix-grid mono">
+                        </div>
+                </div>
+
+                <div>
+                    <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 flex items-center gap-2">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Perspective Projection Matrix Matrix $P$
+                    </h2>
+                    <div id="projMatrixGrid" class="matrix-grid mono">
+                        </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // DOM bindings pipeline updates matrix changes
+        const inputs = ['camX', 'camY', 'camZ', 'targetX', 'targetY', 'targetZ', 'upX', 'upY', 'upZ', 'fov', 'aspect', 'near', 'far'];
+        inputs.forEach(id => {
+            document.getElementById(id).addEventListener('input', () => {
+                validateParameters();
+                updateLabPipeline();
+            });
+        });
+
+        function validateParameters() {
+            let fov = document.getElementById('fov');
+            if(parseFloat(fov.value) < 1) fov.value = 1;
+            if(parseFloat(fov.value) > 179) fov.value = 179;
+            
+            let near = document.getElementById('near');
+            let far = document.getElementById('far');
+            if(parseFloat(near.value) <= 0.01) near.value = 0.01;
+            if(parseFloat(far.value) <= parseFloat(near.value)) far.value = parseFloat(near.value) + 1.0;
+        }
+
+        // --- Linear Algebra Processing and Generation Layer ---
+        function computeMatrices() {
+            // Read extrinsics vectors
+            const eye = new THREE.Vector3(
+                parseFloat(document.getElementById('camX').value) || 0,
+                parseFloat(document.getElementById('camY').value) || 0,
+                parseFloat(document.getElementById('camZ').value) || 0
+            );
+            const target = new THREE.Vector3(
+                parseFloat(document.getElementById('targetX').value) || 0,
+                parseFloat(document.getElementById('targetY').value) || 0,
+                parseFloat(document.getElementById('targetZ').value) || 0
+            );
+            const up = new THREE.Vector3(
+                parseFloat(document.getElementById('upX').value) || 0,
+                parseFloat(document.getElementById('upY').value) || 0,
+                parseFloat(document.getElementById('upZ').value) || 0
+            ).normalize();
+
+            // Compute View Matrix standard parameters
+            const viewMatrix = new THREE.Matrix4();
+            viewMatrix.lookAt(eye, target, up);
+            
+            // Read intrinsics metrics parameters
+            const fov = parseFloat(document.getElementById('fov').value) || 45;
+            const aspect = parseFloat(document.getElementById('aspect').value) || 1.777;
+            const near = parseFloat(document.getElementById('near').value) || 0.1;
+            const far = parseFloat(document.getElementById('far').value) || 100;
+
+            // Compute projection matrix array
+            const projMatrix = new THREE.Matrix4();
+            projMatrix.makePerspective(fov, aspect, near, far);
+
+            populateGrid('viewMatrixGrid', viewMatrix.elements);
+            populateGrid('projMatrixGrid', projMatrix.elements);
+
+            return { eye, target, up, fov, aspect, near, far };
+        }
+
+        function populateGrid(gridId, elements) {
+            const grid = document.getElementById(gridId);
+            grid.innerHTML = '';
+            
+            // Column-major layout loop array conversion for display row-by-row structure
+            for(let row = 0; row < 4; row++) {
+                for(let col = 0; col < 4; col++) {
+                    const val = elements[col * 4 + row];
+                    const cell = document.createElement('div');
+                    cell.className = 'matrix-cell';
+                    cell.innerText = val.toFixed(3);
+                    grid.appendChild(cell);
+                }
+            }
+        }
+
+        // --- Three.js Environment Initialization & Rendering Loop Framework ---
+        let scene, camera, renderer;
+        let trackingLabels = [];
+        let visualCamBody, visualTargetPoint, visualFrustum, targetLine, lookArrow;
+
+        function init3DEnvironment() {
+            const container = document.getElementById('canvas-container');
+            
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+            camera.position.set(6, 6, 9);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(renderer.domElement);
+
+            const gridHelper = new THREE.GridHelper(12, 24, 0x3a3a3c, 0x222224);
+            gridHelper.position.y = -0.01;
+            scene.add(gridHelper);
+
+            // Construct structural entities geometries tracking components
+            visualCamBody = new THREE.Mesh(
+                new THREE.ConeGeometry(0.2, 0.4, 4),
+                new THREE.MeshBasicMaterial({ color: 0x007aff, wireframe: true })
+            );
+            visualCamBody.geometry.rotateX(Math.PI / 2); // Point forward along z axis
+            scene.add(visualCamBody);
+
+            visualTargetPoint = new THREE.Mesh(
+                new THREE.SphereGeometry(0.08, 16, 16),
+                new THREE.MeshBasicMaterial({ color: 0xff3b30 })
+            );
+            scene.add(visualTargetPoint);
+
+            const lineMat = new THREE.LineBasicMaterial({ color: 0xffffff, opacity: 0.3, transparent: true });
+            const lineGeo = new THREE.BufferGeometry();
+            targetLine = new THREE.Line(lineGeo, lineMat);
+            scene.add(targetLine);
+
+            // Orbit properties controls setup logic
+            let isDragging = false, prevMousePos = { x: 0, y: 0 };
+            let theta = 0.7, phi = 0.4, radius = 12;
+
+            const updateCameraCoords = () => {
+                camera.position.x = radius * Math.sin(theta) * Math.cos(phi);
+                camera.position.y = Math.max(0.2, radius * Math.sin(phi)); 
+                camera.position.z = radius * Math.cos(theta) * Math.cos(phi);
+                camera.lookAt(0, 0.5, 0);
+            };
+            updateCameraCoords();
+
+            container.addEventListener('mousedown', () => isDragging = true);
+            container.addEventListener('mousemove', (e) => {
+                const rect = container.getBoundingClientRect();
+                const offsetX = e.clientX - rect.left;
+                const offsetY = e.clientY - rect.top;
+                
+                const delta = { x: offsetX - prevMousePos.x, y: offsetY - prevMousePos.y };
+                if (isDragging) {
+                    theta -= delta.x * 0.006;
+                    phi = Math.max(0.05, Math.min(Math.PI/2.2, phi + delta.y * 0.006));
+                    updateCameraCoords();
+                }
+                prevMousePos = { x: offsetX, y: offsetY };
+            });
+            window.addEventListener('mouseup', () => isDragging = false);
+            container.addEventListener('wheel', (e) => {
+                radius = Math.max(4, Math.min(25, radius + e.deltaY * 0.008));
+                updateCameraCoords();
+                e.preventDefault();
+            }, { passive: false });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            });
+
+            function renderLoop() {
+                requestAnimationFrame(renderLoop);
+                renderer.render(scene, camera);
+                project2DLabels(container);
+            }
+            renderLoop();
+        }
+
+        function project2DLabels(container) {
+            const widthHalf = container.clientWidth / 2;
+            const heightHalf = container.clientHeight / 2;
+            const tempV = new THREE.Vector3();
+            const labelsOverlay = document.getElementById('labels-overlay');
+            labelsOverlay.innerHTML = '';
+
+            trackingLabels.forEach(labelItem => {
+                tempV.set(labelItem.pos.x, labelItem.pos.y, labelItem.pos.z);
+                tempV.project(camera);
+
+                if(tempV.z <= 1) {
+                    const x = (tempV.x * widthHalf) + widthHalf;
+                    const y = -(tempV.y * heightHalf) + heightHalf;
+                    const div = document.createElement('div');
+                    div.className = 'three-label';
+                    div.style.left = `${x}px`;
+                    div.style.top = `${y - 12}px`; 
+                    div.innerHTML = labelItem.text;
+                    labelsOverlay.appendChild(div);
+                }
+            });
+        }
+
+        function update3DVisuals(params) {
+            visualCamBody.position.copy(params.eye);
+            visualCamBody.lookAt(params.target);
+            
+            // Modify up alignment presentation layout
+            visualCamBody.up.copy(params.up);
+
+            visualTargetPoint.position.copy(params.target);
+
+            // Rebuild interconnect target line line parameters
+            const points = [params.eye, params.target];
+            targetLine.geometry.setFromPoints(points);
+
+            // Reconstruct Frustum Wireframe Outline dynamically mapping geometry
+            if (visualFrustum) scene.remove(visualFrustum);
+            
+            // Simulated helper target to render frustum properties inside main environment
+            const stubCamera = new THREE.PerspectiveCamera(params.fov, params.aspect, params.near, params.far);
+            stubCamera.position.copy(params.eye);
+            stubCamera.lookAt(params.target);
+            stubCamera.up.copy(params.up);
+            stubCamera.updateMatrixWorld();
+            stubCamera.updateProjectionMatrix();
+
+            visualFrustum = new THREE.CameraHelper(stubCamera);
+            // Customize custom outline visual tones override tracking attributes arrays
+            visualFrustum.material.colors = true; 
+            scene.add(visualFrustum);
+
+            // Clear old mapping structures
+            trackingLabels = [
+                { pos: params.eye, text: `Eye [${params.eye.x.toFixed(1)}, ${params.eye.y.toFixed(1)}, ${params.eye.z.toFixed(1)}]` },
+                { pos: params.target, text: `Target [${params.target.x.toFixed(1)}, ${params.target.y.toFixed(1)}, ${params.target.z.toFixed(1)}]` }
+            ];
+        }
+
+        function updateLabPipeline() {
+            const params = computeMatrices();
+            update3DVisuals(params);
+        }
+
+        window.onload = () => {
+            init3DEnvironment();
+            updateLabPipeline();
+        };
+    </script>
+</body>
+</html>

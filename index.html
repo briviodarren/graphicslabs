@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Graphics & Matrix Suite</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            background-color: #000000;
+            background-image: radial-gradient(circle at top, #1c1c1e 0%, #000000 70%);
+        }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .card-glow:hover {
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 255, 255, 0.02);
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body class="text-gray-300 min-h-screen flex flex-col justify-between p-6 md:p-12">
+
+    <header class="w-full max-w-5xl mx-auto text-center mt-8 md:mt-16">
+        <div class="text-[11px] font-semibold text-blue-500 uppercase tracking-widest mb-2">Interactive Workspaces</div>
+        <h1 class="text-3xl md:text-5xl font-extrabold text-white tracking-tight">Computer Graphics Suite</h1>
+        <p class="text-sm md:text-base text-gray-400 mt-3 max-w-2xl mx-auto">
+            A collection of real-time linear algebra and analytical math configuration labs built with WebGL.
+        </p>
+    </header>
+
+    <main class="w-full max-w-5xl mx-auto my-12 grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+        
+        <a href="diffuse.html" class="card-glow bg-[#1c1c1e] p-6 rounded-2xl border border-[#2c2c2e] flex flex-col justify-between gap-6 transition duration-300 group shadow-xl">
+            <div class="flex flex-col gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 font-bold text-sm">
+                    01
+                </div>
+                <div>
+                    <h2 class="text-lg font-bold text-white tracking-tight group-hover:text-blue-400 transition">Diffuse Reflector</h2>
+                    <p class="text-xs text-gray-400 mt-1.5 leading-relaxed">
+                        Simulate multi-source Lambertian reflectance math structures. Evaluates real-time vector dot products ($N \cdot L$) and cumulative light energy.
+                    </p>
+                </div>
+            </div>
+            <div class="text-[11px] font-medium text-blue-400 flex items-center gap-1 mt-2">
+                Launch Workspace <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
+            </div>
+        </a>
+
+        <a href="camera.html" class="card-glow bg-[#1c1c1e] p-6 rounded-2xl border border-[#2c2c2e] flex flex-col justify-between gap-6 transition duration-300 group shadow-xl">
+            <div class="flex flex-col gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 font-bold text-sm">
+                    02
+                </div>
+                <div>
+                    <h2 class="text-lg font-bold text-white tracking-tight group-hover:text-blue-400 transition">Camera Matrix Lab</h2>
+                    <p class="text-xs text-gray-400 mt-1.5 leading-relaxed">
+                        Construct camera viewing matrices ($V$) and perspective projection frameworks ($P$). Track the geometric projection frustum in real-time.
+                    </p>
+                </div>
+            </div>
+            <div class="text-[11px] font-medium text-blue-400 flex items-center gap-1 mt-2">
+                Launch Workspace <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
+            </div>
+        </a>
+
+        <a href="raytrace.html" class="card-glow bg-[#1c1c1e] p-6 rounded-2xl border border-[#2c2c2e] flex flex-col justify-between gap-6 transition duration-300 group shadow-xl">
+            <div class="flex flex-col gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 font-bold text-sm">
+                    03
+                </div>
+                <div>
+                    <h2 class="text-lg font-bold text-white tracking-tight group-hover:text-blue-400 transition">Raytracing Intersection</h2>
+                    <p class="text-xs text-gray-400 mt-1.5 leading-relaxed">
+                        Practice calculating ray-sphere intercepts. Details step-by-step transformations using object space inverse geometry matrices ($M^{-1}$).
+                    </p>
+                </div>
+            </div>
+            <div class="text-[11px] font-medium text-blue-400 flex items-center gap-1 mt-2">
+                Launch Workspace <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
+            </div>
+        </a>
+
+    </main>
+
+    <footer class="w-full max-w-5xl mx-auto text-center border-t border-[#1c1c1e] pt-6 mb-4 flex flex-col sm:flex-row justify-between items-center gap-3">
+        <div class="text-[10px] text-gray-500 mono">Environment: Production // WebGL 2.0</div>
+        <div class="text-[10px] text-gray-600">Designed with geometric core analysis modules.</div>
+    </footer>
+
+</body>
+</html>

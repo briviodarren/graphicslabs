@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diffuse Light Lab & Calculator</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            background-color: #000000;
+        }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        #canvas-container { 
+            width: 100%; 
+            height: 450px; 
+            background: radial-gradient(circle at center, #1c1c1e 0%, #0c0c0e 100%); 
+            position: relative; 
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #1c1c1e; }
+        ::-webkit-scrollbar-thumb { background: #3a3a3c; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #48484a; }
+        
+        .three-label {
+            position: absolute;
+            z-index: 10;
+            transform: translate(-50%, -100%);
+            color: #ffffff;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            padding: 2px 6px;
+            background: rgba(28, 28, 30, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 4px;
+            pointer-events: none;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+<body class="text-gray-300 p-4 md:p-8 min-h-screen flex items-center justify-center">
+
+    <div class="w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        
+        <div class="lg:col-span-5 bg-[#1c1c1e] p-6 rounded-2xl border border-[#2c2c2e] flex flex-col gap-6 shadow-2xl">
+            <div>
+                <div class="text-[11px] font-semibold text-blue-400 uppercase tracking-widest mb-1">Graphics Lab</div>
+                <h1 class="text-2xl font-bold text-white tracking-tight">Diffuse Reflector</h1>
+                <p class="text-xs text-gray-400 mt-1">Simulate multi-source Lambertian reflectance math model structures.</p>
+            </div>
+
+            <div class="bg-[#2c2c2e]/40 p-4 rounded-xl border border-[#2c2c2e] flex flex-col gap-4">
+                <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span> Surface Configuration
+                </h2>
+                
+                <div>
+                    <label class="block text-[11px] font-medium text-gray-400 mb-1.5">Vertex Position Vector ($V$)</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">X</span>
+                            <input type="number" id="vertX" value="0.0" step="0.1" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">Y</span>
+                            <input type="number" id="vertY" value="0.0" step="0.1" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">Z</span>
+                            <input type="number" id="vertZ" value="0.0" step="0.1" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-medium text-gray-400 mb-1.5">Surface Normal Direction ($N$)</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">X</span>
+                            <input type="number" id="normX" value="0.0" step="0.1" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">Y</span>
+                            <input type="number" id="normY" value="1.0" step="0.1" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">Z</span>
+                            <input type="number" id="normZ" value="0.0" step="0.1" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 mt-1">
+                    <div>
+                        <label class="block text-[11px] font-medium text-gray-400 mb-1">Base Color Albedo ($K_d$)</label>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg p-1 border border-[#3a3a3c]">
+                            <input type="color" id="baseColor" value="#ffffff" class="w-8 h-6 bg-transparent border-0 rounded cursor-pointer">
+                            <span id="baseColorText" class="text-xs font-mono text-white ml-2">#FFFFFF</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-medium text-gray-400 mb-1">Ambient Factor ($I_a$)</label>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg p-1 border border-[#3a3a3c]">
+                            <input type="color" id="ambientColor" value="#1c1c1e" class="w-8 h-6 bg-transparent border-0 rounded cursor-pointer">
+                            <span id="ambientColorText" class="text-xs font-mono text-white ml-2">#1C1C1E</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex-1 flex flex-col min-h-[250px]">
+                <div class="flex justify-between items-center mb-2.5">
+                    <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-2">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Active Light Matrix
+                    </h2>
+                    <button id="addLightBtn" class="bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-medium px-2.5 py-1 rounded-md transition shadow-md active:scale-95">
+                        + Add Emission Source
+                    </button>
+                </div>
+                <div id="lightsContainer" class="space-y-2 overflow-y-auto flex-1 pr-1 max-h-[280px]">
+                    </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-7 flex flex-col gap-6">
+            
+            <div class="bg-[#1c1c1e] rounded-2xl border border-[#2c2c2e] overflow-hidden shadow-2xl relative flex flex-col">
+                <div class="px-4 py-3 border-b border-[#2c2c2e] bg-[#111112] flex justify-between items-center">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-medium text-gray-400 ml-2 tracking-wide">3D Viewport Matrix Lab</span>
+                    </div>
+                    <span class="text-[10px] text-gray-500 font-mono">Orbit: Drag | Zoom: Scroll</span>
+                </div>
+                <div id="canvas-container">
+                    <div id="labels-overlay" class="absolute inset-0 pointer-events-none"></div>
+                </div>
+            </div>
+
+            <div class="bg-[#1c1c1e] p-6 rounded-2xl border border-[#2c2c2e] flex flex-col shadow-2xl flex-1">
+                <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Real-time Analytical Matrix Step-Down
+                </h2>
+                
+                <div id="mathOutput" class="mono text-[11px] leading-relaxed text-gray-400 space-y-4 overflow-y-auto max-h-[240px] bg-[#111112] p-4 rounded-xl border border-[#2c2c2e]">
+                    </div>
+
+                <div class="mt-4 p-4 bg-[#111112] rounded-xl border border-[#2c2c2e] flex items-center justify-between">
+                    <div>
+                        <div class="text-[10px] uppercase tracking-widest text-gray-500 font-bold">Calculated Energy Target Output (At Selected Vertex)</div>
+                        <div id="finalColorHex" class="text-2xl font-bold text-white tracking-tight mt-0.5 mono">#FFFFFF</div>
+                        <div id="finalColorRGB" class="text-xs text-gray-400 mt-0.5 mono">RGB Vector: (1.00, 1.00, 1.00)</div>
+                    </div>
+                    <div class="flex flex-col items-center gap-1">
+                        <div id="finalColorSwatch" class="w-14 h-14 rounded-xl border border-white/10 shadow-inner" style="background-color: #ffffff;"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // --- Vector Arrays Matrix State Configuration Properties ---
+        let lights = [
+            { id: 1, x: 1.5, y: 1.8, z: 1.2, color: '#ff3b30', intensity: 1.5 }, // Apple Red
+            { id: 2, x: -1.8, y: 2.2, z: -1.0, color: '#007aff', intensity: 1.2 } // Apple Blue
+        ];
+        let nextLightId = 3;
+
+        const lightsContainer = document.getElementById('lightsContainer');
+        const addLightBtn = document.getElementById('addLightBtn');
+        const mathOutput = document.getElementById('mathOutput');
+        const labelsOverlay = document.getElementById('labels-overlay');
+        
+        // Input Triggers
+        ['vertX', 'vertY', 'vertZ', 'normX', 'normY', 'normZ', 'baseColor', 'ambientColor'].forEach(id => {
+            document.getElementById(id).addEventListener('input', () => {
+                if (id === 'baseColor') document.getElementById('baseColorText').innerText = document.getElementById('baseColor').value.toUpperCase();
+                if (id === 'ambientColor') document.getElementById('ambientColorText').innerText = document.getElementById('ambientColor').value.toUpperCase();
+                validateNormal();
+                updateAll();
+            });
+        });
+
+        addLightBtn.addEventListener('click', () => {
+            lights.push({
+                id: nextLightId++,
+                x: (Math.random() * 4 - 2).toFixed(1),
+                y: (Math.random() * 1.5 + 1.5).toFixed(1),
+                z: (Math.random() * 4 - 2).toFixed(1),
+                color: ['#34c759', '#ff9500', '#af52de', '#5ac8fa'][Math.floor(Math.random() * 4)], 
+                intensity: 1.2
+            });
+            renderLightInputs();
+            updateAll();
+        });
+
+        function validateNormal() {
+            let nx = parseFloat(document.getElementById('normX').value) || 0;
+            let ny = parseFloat(document.getElementById('normY').value) || 0;
+            let nz = parseFloat(document.getElementById('normZ').value) || 0;
+            if (nx === 0 && ny === 0 && nz === 0) document.getElementById('normY').value = 1.0;
+        }
+
+        function renderLightInputs() {
+            lightsContainer.innerHTML = '';
+            lights.forEach((light, index) => {
+                const row = document.createElement('div');
+                row.className = 'p-3 bg-[#2c2c2e]/20 border border-[#2c2c2e] rounded-xl flex flex-col gap-2 relative';
+                row.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <span class="text-[11px] font-semibold text-gray-400 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${light.color}"></span> Light Source #${index + 1}
+                        </span>
+                        ${lights.length > 1 ? `<button onclick="deleteLight(${light.id})" class="text-red-400 hover:text-red-300 text-[10px] transition">Remove</button>` : ''}
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="flex items-center bg-[#2c2c2e]/60 rounded-md px-1.5 border border-[#3a3a3c]/60">
+                            <span class="text-[10px] font-bold text-gray-500 mr-1">X</span>
+                            <input type="number" step="0.1" value="${light.x}" oninput="updateLightParam(${light.id}, 'x', this.value)" class="w-full bg-transparent py-1 text-[11px] text-white focus:outline-none mono">
+                        </div>
+                        <div class="flex items-center bg-[#2c2c2e]/60 rounded-md px-1.5 border border-[#3a3a3c]/60">
+                            <span class="text-[10px] font-bold text-gray-500 mr-1">Y</span>
+                            <input type="number" step="0.1" value="${light.y}" oninput="updateLightParam(${light.id}, 'y', this.value)" class="w-full bg-transparent py-1 text-[11px] text-white focus:outline-none mono">
+                        </div>
+                        <div class="flex items-center bg-[#2c2c2e]/60 rounded-md px-1.5 border border-[#3a3a3c]/60">
+                            <span class="text-[10px] font-bold text-gray-500 mr-1">Z</span>
+                            <input type="number" step="0.1" value="${light.z}" oninput="updateLightParam(${light.id}, 'z', this.value)" class="w-full bg-transparent py-1 text-[11px] text-white focus:outline-none mono">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 items-center">
+                        <div class="flex items-center bg-[#2c2c2e]/60 rounded-md p-0.5 border border-[#3a3a3c]/60">
+                            <input type="color" value="${light.color}" oninput="updateLightParam(${light.id}, 'color', this.value)" class="w-7 h-5 bg-transparent border-0 rounded cursor-pointer">
+                            <span class="text-[10px] font-mono text-gray-300 ml-1.5">${light.color.toUpperCase()}</span>
+                        </div>
+                        <div class="flex items-center bg-[#2c2c2e]/60 rounded-md px-1.5 border border-[#3a3a3c]/60">
+                            <span class="text-[10px] text-gray-500 mr-1.5 whitespace-nowrap">Intensity</span>
+                            <input type="number" min="0" max="3" step="0.1" value="${light.intensity}" oninput="updateLightParam(${light.id}, 'intensity', this.value)" class="w-full bg-transparent py-1 text-[11px] text-white focus:outline-none text-right mono">
+                        </div>
+                    </div>
+                `;
+                lightsContainer.appendChild(row);
+            });
+        }
+
+        function updateLightParam(id, key, val) {
+            const light = lights.find(l => l.id === id);
+            if (light) {
+                if (key === 'color') light[key] = val;
+                else light[key] = parseFloat(val) || 0;
+                updateAll();
+            }
+        }
+
+        function deleteLight(id) {
+            lights = lights.filter(l => l.id !== id);
+            renderLightInputs();
+            updateAll();
+        }
+
+        function hexToRgb(hex) {
+            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? { r: parseInt(result[1], 16) / 255, g: parseInt(result[2], 16) / 255, b: parseInt(result[3], 16) / 255 } : { r: 0, g: 0, b: 0 };
+        }
+
+        function rgbToHex(r, g, b) {
+            const toHex = (c) => {
+                const hex = Math.min(255, Math.max(0, Math.floor(c * 255))).toString(16);
+                return hex.length === 1 ? '0' + hex : hex;
+            };
+            return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+        }
+
+        // --- Core Analytical Calculation Stack Pipeline ---
+        function calculateDiffuse() {
+            const v = {
+                x: parseFloat(document.getElementById('vertX').value) || 0,
+                y: parseFloat(document.getElementById('vertY').value) || 0,
+                z: parseFloat(document.getElementById('vertZ').value) || 0
+            };
+            let n = {
+                x: parseFloat(document.getElementById('normX').value) || 0,
+                y: parseFloat(document.getElementById('normY').value) || 0,
+                z: parseFloat(document.getElementById('normZ').value) || 0
+            };
+            const nLen = Math.sqrt(n.x*n.x + n.y*n.y + n.z*n.z) || 1;
+            n = { x: n.x / nLen, y: n.y / nLen, z: n.z / nLen };
+
+            const kd = hexToRgb(document.getElementById('baseColor').value);
+            const ambient = hexToRgb(document.getElementById('ambientColor').value);
+
+            let mathHtml = `<div class="text-white border-b border-[#2c2c2e] pb-1.5 mb-2 font-semibold">1. Input Environment Vectors</div>`;
+            mathHtml += `<div>Vertex Vector ($V$)     = [${v.x.toFixed(2)}, ${v.y.toFixed(2)}, ${v.z.toFixed(2)}]</div>`;
+            mathHtml += `<div>Normal Unit Vector ($N$) = [${n.x.toFixed(2)}, ${n.y.toFixed(2)}, ${n.z.toFixed(2)}]</div>`;
+            mathHtml += `<div>Albedo Scalar ($K_d$)     = [${kd.r.toFixed(2)}, ${kd.g.toFixed(2)}, ${kd.b.toFixed(2)}]</div>`;
+            mathHtml += `<div>Ambient Level ($I_a$)    = [${ambient.r.toFixed(2)}, ${ambient.g.toFixed(2)}, ${ambient.b.toFixed(2)}]</div>`;
+
+            let totalDiffuseR = 0, totalDiffuseG = 0, totalDiffuseB = 0;
+
+            lights.forEach((light, index) => {
+                mathHtml += `<div class="text-white border-b border-[#2c2c2e] pb-1.5 mt-4 mb-2 font-semibold">2.${index + 1} Ray Processing: Light Source #${index + 1}</div>`;
+                
+                const lx = light.x - v.x;
+                const ly = light.y - v.y;
+                const lz = light.z - v.z;
+                mathHtml += `<div>&bull; Direction Vector ($L_{unnorm}$) = [${lx.toFixed(2)}, ${ly.toFixed(2)}, ${lz.toFixed(2)}]</div>`;
+                
+                const lLen = Math.sqrt(lx*lx + ly*ly + lz*lz) || 1;
+                const l = { x: lx / lLen, y: ly / lLen, z: lz / lLen };
+                mathHtml += `<div>&bull; Normalized Ray Vector ($L$)      = [${l.x.toFixed(2)}, ${l.y.toFixed(2)}, ${l.z.toFixed(2)}]</div>`;
+
+                const dot = n.x * l.x + n.y * l.y + n.z * l.z;
+                const clampedDot = Math.max(0, dot);
+                mathHtml += `<div>&bull; Dot Product Vector ($N \\cdot L$)    = <span class="text-blue-400 font-semibold">${dot.toFixed(4)}</span></div>`;
+                mathHtml += `<div>&bull; Clamped Attenuation Max(0, $N \\cdot L$) = <span class="text-amber-400 font-semibold">${clampedDot.toFixed(4)}</span></div>`;
+
+                const lColor = hexToRgb(light.color);
+                const liR = lColor.r * light.intensity;
+                const liG = lColor.g * light.intensity;
+                const liB = lColor.b * light.intensity;
+
+                const diffR = kd.r * liR * clampedDot;
+                const diffG = kd.g * liG * clampedDot;
+                const diffB = kd.b * liB * clampedDot;
+
+                totalDiffuseR += diffR;
+                totalDiffuseG += diffG;
+                totalDiffuseB += diffB;
+
+                mathHtml += `<div class="pl-3 border-l border-gray-600 my-1 text-gray-500">`;
+                mathHtml += `R Contrib: ${kd.r.toFixed(2)} &times; ${liR.toFixed(2)} &times; ${clampedDot.toFixed(2)} = ${diffR.toFixed(4)}<br>`;
+                mathHtml += `G Contrib: ${kd.g.toFixed(2)} &times; ${liG.toFixed(2)} &times; ${clampedDot.toFixed(2)} = ${diffG.toFixed(4)}<br>`;
+                mathHtml += `B Contrib: ${kd.b.toFixed(2)} &times; ${liB.toFixed(2)} &times; ${clampedDot.toFixed(2)} = ${diffB.toFixed(4)}</div>`;
+            });
+
+            mathHtml += `<div class="text-white border-b border-[#2c2c2e] pb-1.5 mt-4 mb-2 font-semibold">3. Final Summation Accumulation Component</div>`;
+            
+            let finalR = Math.min(1.0, ambient.r + totalDiffuseR);
+            let finalG = Math.min(1.0, ambient.g + totalDiffuseG);
+            let finalB = Math.min(1.0, ambient.b + totalDiffuseB);
+
+            mathHtml += `<div>R = Ambient (${ambient.r.toFixed(2)}) + Sum Diffuse (${totalDiffuseR.toFixed(4)}) = <span class="text-emerald-400 font-semibold">${finalR.toFixed(4)}</span></div>`;
+            mathHtml += `<div>G = Ambient (${ambient.g.toFixed(2)}) + Sum Diffuse (${totalDiffuseG.toFixed(4)}) = <span class="text-emerald-400 font-semibold">${finalG.toFixed(4)}</span></div>`;
+            mathHtml += `<div>B = Ambient (${ambient.b.toFixed(2)}) + Sum Diffuse (${totalDiffuseB.toFixed(4)}) = <span class="text-emerald-400 font-semibold">${finalB.toFixed(4)}</span></div>`;
+
+            mathOutput.innerHTML = mathHtml;
+
+            const finalHex = rgbToHex(finalR, finalG, finalB);
+            document.getElementById('finalColorHex').innerText = finalHex.toUpperCase();
+            document.getElementById('finalColorRGB').innerText = `RGB Vector: (${finalR.toFixed(2)}, ${finalG.toFixed(2)}, ${finalB.toFixed(2)})`;
+            document.getElementById('finalColorSwatch').style.backgroundColor = finalHex;
+
+            return { finalHex, finalR, finalG, finalB, v, n: {x: n.x, y: n.y, z: n.z}, kd, ambient };
+        }
+
+        // --- Three.js Engine & GLSL Fragment Shader Setup ---
+        let scene, camera, renderer, surfaceMesh, vertexMarker, normalArrow;
+        let lightMarkers = [];
+        let trackingLabels = []; 
+
+        const vertexShaderSource = `
+            varying vec3 vWorldPosition;
+            varying vec3 vNormal;
+            void main() {
+                vNormal = normalize(normalMatrix * normal);
+                vec4 worldPos = modelMatrix * vec4(position, 1.0);
+                vWorldPosition = worldPos.xyz;
+                gl_Position = projectionMatrix * viewMatrix * worldPos;
+            }
+        `;
+
+        const fragmentShaderSource = `
+            varying vec3 vWorldPosition;
+            varying vec3 vNormal;
+            
+            uniform vec3 uBaseColor;
+            uniform vec3 uAmbientColor;
+            uniform vec3 uCustomNormal; 
+            
+            struct Light {
+                vec3 position;
+                vec3 color;
+                float intensity;
+            };
+            uniform Light uLights[8];
+            uniform int uLightCount;
+
+            void main() {
+                vec3 N = normalize(uCustomNormal);
+                vec3 accumDiffuse = vec3(0.0);
+
+                for(int i = 0; i < 8; i++) {
+                    if (i >= uLightCount) break;
+                    
+                    vec3 L = normalize(uLights[i].position - vWorldPosition);
+                    float dotNL = max(dot(N, L), 0.0);
+                    accumDiffuse += uBaseColor * (uLights[i].color * uLights[i].intensity) * dotNL;
+                }
+
+                vec3 finalColor = clamp(uAmbientColor + accumDiffuse, 0.0, 1.0);
+                gl_FragColor = vec4(finalColor, 1.0);
+            }
+        `;
+
+        function init3D() {
+            const container = document.getElementById('canvas-container');
+            
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 100);
+            camera.position.set(4, 4, 7);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(renderer.domElement);
+
+            const gridHelper = new THREE.GridHelper(10, 20, 0x3a3a3c, 0x222224);
+            gridHelper.position.y = -0.01;
+            scene.add(gridHelper);
+
+            const shaderMaterial = new THREE.ShaderMaterial({
+                vertexShader: vertexShaderSource,
+                fragmentShader: fragmentShaderSource,
+                uniforms: {
+                    uBaseColor: { value: new THREE.Color(1, 1, 1) },
+                    uAmbientColor: { value: new THREE.Color(0.1, 0.1, 0.1) },
+                    uCustomNormal: { value: new THREE.Vector3(0, 1, 0) },
+                    uLightCount: { value: 0 },
+                    uLights: { value: Array(8).fill(null).map(() => ({
+                        position: new THREE.Vector3(),
+                        color: new THREE.Color(),
+                        intensity: 0.0
+                    }))}
+                }
+            });
+
+            const geometry = new THREE.PlaneGeometry(5, 5, 1, 1);
+            geometry.rotateX(-Math.PI / 2);
+            surfaceMesh = new THREE.Mesh(geometry, shaderMaterial);
+            scene.add(surfaceMesh);
+
+            vertexMarker = new THREE.Mesh(
+                new THREE.SphereGeometry(0.07, 16, 16),
+                new THREE.MeshBasicMaterial({ color: 0xffffff })
+            );
+            scene.add(vertexMarker);
+
+            normalArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), 1.0, 0x30d158, 0.15, 0.06);
+            scene.add(normalArrow);
+
+            // Camera Controls
+            let isDragging = false, prevMousePos = { x: 0, y: 0 };
+            let theta = 0.6, phi = 0.5, radius = 8;
+
+            const updateCameraCoords = () => {
+                camera.position.x = radius * Math.sin(theta) * Math.cos(phi);
+                camera.position.y = Math.max(0.5, radius * Math.sin(phi)); 
+                camera.position.z = radius * Math.cos(theta) * Math.cos(phi);
+                camera.lookAt(0, 0.2, 0);
+            };
+            updateCameraCoords();
+
+            container.addEventListener('mousedown', () => isDragging = true);
+            container.addEventListener('mousemove', (e) => {
+                const rect = container.getBoundingClientRect();
+                const offsetX = e.clientX - rect.left;
+                const offsetY = e.clientY - rect.top;
+                
+                const delta = { x: offsetX - prevMousePos.x, y: offsetY - prevMousePos.y };
+                if (isDragging) {
+                    theta -= delta.x * 0.007;
+                    phi = Math.max(0.05, Math.min(Math.PI/2.2, phi + delta.y * 0.007));
+                    updateCameraCoords();
+                }
+                prevMousePos = { x: offsetX, y: offsetY };
+            });
+            window.addEventListener('mouseup', () => isDragging = false);
+            container.addEventListener('wheel', (e) => {
+                radius = Math.max(3, Math.min(15, radius + e.deltaY * 0.005));
+                updateCameraCoords();
+                e.preventDefault();
+            }, { passive: false });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            });
+
+            function animate() {
+                requestAnimationFrame(animate);
+                renderer.render(scene, camera);
+                project2DLabels(container);
+            }
+            animate();
+        }
+
+        function project2DLabels(container) {
+            const widthHalf = container.clientWidth / 2;
+            const heightHalf = container.clientHeight / 2;
+            const tempV = new THREE.Vector3();
+            labelsOverlay.innerHTML = '';
+
+            trackingLabels.forEach(labelItem => {
+                tempV.set(labelItem.pos.x, labelItem.pos.y, labelItem.pos.z);
+                tempV.project(camera);
+
+                if(tempV.z <= 1) {
+                    const x = (tempV.x * widthHalf) + widthHalf;
+                    const y = -(tempV.y * heightHalf) + heightHalf;
+                    const div = document.createElement('div');
+                    div.className = 'three-label';
+                    div.style.left = `${x}px`;
+                    div.style.top = `${y - 10}px`; 
+                    div.innerHTML = labelItem.text;
+                    labelsOverlay.appendChild(div);
+                }
+            });
+        }
+
+        function update3DVisualizer(calc) {
+            vertexMarker.position.set(calc.v.x, calc.v.y, calc.v.z);
+            normalArrow.position.set(calc.v.x, calc.v.y, calc.v.z);
+            normalArrow.setDirection(new THREE.Vector3(calc.n.x, calc.n.y, calc.n.z));
+
+            // Sync GLSL Uniform Parameters
+            surfaceMesh.material.uniforms.uBaseColor.value.setRGB(calc.kd.r, calc.kd.g, calc.kd.b);
+            surfaceMesh.material.uniforms.uAmbientColor.value.setRGB(calc.ambient.r, calc.ambient.g, calc.ambient.b);
+            surfaceMesh.material.uniforms.uCustomNormal.value.set(calc.n.x, calc.n.y, calc.n.z);
+            surfaceMesh.material.uniforms.uLightCount.value = Math.min(lights.length, 8);
+
+            // Flush light meshes indicators
+            lightMarkers.forEach(m => scene.remove(m));
+            lightMarkers = [];
+            trackingLabels = []; 
+
+            trackingLabels.push({
+                pos: { x: calc.v.x, y: calc.v.y, z: calc.v.z },
+                text: `V [${calc.v.x.toFixed(1)}, ${calc.v.y.toFixed(1)}, ${calc.v.z.toFixed(1)}]`
+            });
+
+            lights.forEach((light, i) => {
+                if(i >= 8) return; 
+                
+                const uniformLights = surfaceMesh.material.uniforms.uLights.value;
+                uniformLights[i].position.set(light.x, light.y, light.z);
+                const lColor = hexToRgb(light.color);
+                uniformLights[i].color.setRGB(lColor.r, lColor.g, lColor.b);
+                uniformLights[i].intensity = light.intensity;
+
+                const bulbMesh = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.1, 16, 16),
+                    new THREE.MeshBasicMaterial({ color: light.color })
+                );
+                bulbMesh.position.set(light.x, light.y, light.z);
+                scene.add(bulbMesh);
+                lightMarkers.push(bulbMesh);
+
+                const lineGeo = new THREE.BufferGeometry().setFromPoints([
+                    new THREE.Vector3(light.x, light.y, light.z),
+                    new THREE.Vector3(calc.v.x, calc.v.y, calc.v.z)
+                ]);
+                const lineMat = new THREE.LineBasicMaterial({ color: light.color, opacity: 0.3, transparent: true });
+                const rayLine = new THREE.Line(lineGeo, lineMat);
+                scene.add(rayLine);
+                lightMarkers.push(rayLine);
+
+                trackingLabels.push({
+                    pos: { x: light.x, y: light.y, z: light.z },
+                    text: `L${i+1} [${parseFloat(light.x).toFixed(1)}, ${parseFloat(light.y).toFixed(1)}, ${parseFloat(light.z).toFixed(1)}]`
+                });
+            });
+            
+            surfaceMesh.material.needsUpdate = true;
+        }
+
+        function updateAll() {
+            const results = calculateDiffuse();
+            update3DVisualizer(results);
+        }
+
+        window.onload = () => {
+            init3D();
+            renderLightInputs();
+            updateAll();
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ray-Sphere Intersection Lab</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            background-color: #000000;
+        }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        #canvas-container { 
+            width: 100%; 
+            height: 450px; 
+            background: radial-gradient(circle at center, #1c1c1e 0%, #0c0c0e 100%); 
+            position: relative; 
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #1c1c1e; }
+        ::-webkit-scrollbar-thumb { background: #3a3a3c; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #48484a; }
+        
+        .three-label {
+            position: absolute;
+            z-index: 10;
+            transform: translate(-50%, -100%);
+            color: #ffffff;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            padding: 2px 6px;
+            background: rgba(28, 28, 30, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 4px;
+            pointer-events: none;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+<body class="text-gray-300 p-4 md:p-8 min-h-screen flex items-center justify-center">
+
+    <div class="w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        
+        <div class="lg:col-span-5 bg-[#1c1c1e] p-6 rounded-2xl border border-[#2c2c2e] flex flex-col gap-5 shadow-2xl overflow-y-auto max-h-[900px]">
+            <div>
+                <div class="text-[11px] font-semibold text-blue-400 uppercase tracking-widest mb-1">Raytracing Lab</div>
+                <h1 class="text-2xl font-bold text-white tracking-tight">Ray-Sphere Intersection</h1>
+                <p class="text-xs text-gray-400 mt-1">Practice mapping ray geometry arrays through spatial inverse matrices.</p>
+            </div>
+
+            <div class="bg-[#2c2c2e]/40 p-4 rounded-xl border border-[#2c2c2e] flex flex-col gap-4">
+                <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span> Ray Configuration Setup
+                </h2>
+                
+                <div>
+                    <label class="block text-[11px] font-medium text-gray-400 mb-1.5">Camera Eye Position Vector ($O$)</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">X</span>
+                            <input type="number" id="eyeX" value="-3.0" step="0.5" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">Y</span>
+                            <input type="number" id="eyeY" value="1.0" step="0.5" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">Z</span>
+                            <input type="number" id="eyeZ" value="0.0" step="0.5" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-medium text-gray-400 mb-1.5">Target Screen Pixel Coordinates Vector ($P$)</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">X</span>
+                            <input type="number" id="pixelX" value="-1.0" step="0.1" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">Y</span>
+                            <input type="number" id="pixelY" value="0.8" step="0.1" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">Z</span>
+                            <input type="number" id="pixelZ" value="0.0" step="0.1" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                    </div>
+                    <div class="text-[10px] text-gray-500 mt-1.5">Ray direction vector ($D$) computed as normalized $(P - O)$.</div>
+                </div>
+            </div>
+
+            <div class="bg-[#2c2c2e]/40 p-4 rounded-xl border border-[#2c2c2e] flex flex-col gap-4">
+                <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Analytical Target Sphere
+                </h2>
+
+                <div>
+                    <label class="block text-[11px] font-medium text-gray-400 mb-1.5">Sphere Translation Position ($T$)</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">X</span>
+                            <input type="number" id="sphereX" value="1.0" step="0.5" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">Y</span>
+                            <input type="number" id="sphereY" value="0.5" step="0.5" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                        <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2 border border-[#3a3a3c]">
+                            <span class="text-xs font-bold text-gray-500 mr-1.5">Z</span>
+                            <input type="number" id="sphereZ" value="0.0" step="0.5" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-medium text-gray-400 mb-1">Sphere Uniform Radius Scale ($R$)</label>
+                    <div class="flex items-center bg-[#2c2c2e] rounded-lg px-2.5 border border-[#3a3a3c]">
+                        <input type="number" id="sphereRadius" value="1.2" step="0.1" min="0.1" class="w-full bg-transparent py-1.5 text-xs text-white focus:outline-none mono">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-7 flex flex-col gap-6">
+            
+            <div class="bg-[#1c1c1e] rounded-2xl border border-[#2c2c2e] overflow-hidden shadow-2xl relative flex flex-col">
+                <div class="px-4 py-3 border-b border-[#2c2c2e] bg-[#111112] flex justify-between items-center">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-medium text-gray-400 ml-2 tracking-wide">3D Intersection Lab Space</span>
+                    </div>
+                    <span class="text-[10px] text-gray-500 font-mono">Orbit: Drag | Zoom: Scroll</span>
+                </div>
+                <div id="canvas-container">
+                    <div id="labels-overlay" class="absolute inset-0 pointer-events-none"></div>
+                </div>
+            </div>
+
+            <div class="bg-[#1c1c1e] p-6 rounded-2xl border border-[#2c2c2e] flex flex-col shadow-2xl flex-1">
+                <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Inverse Space Transformation Matrix Steps
+                </h2>
+                
+                <div id="mathStepsOutput" class="mono text-[11px] leading-relaxed text-gray-400 space-y-4 overflow-y-auto max-h-[320px] bg-[#111112] p-4 rounded-xl border border-[#2c2c2e]">
+                    </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Setup state processing listeners
+        const trackingInputIds = ['eyeX', 'eyeY', 'eyeZ', 'pixelX', 'pixelY', 'pixelZ', 'sphereX', 'sphereY', 'sphereZ', 'sphereRadius'];
+        trackingInputIds.forEach(id => {
+            document.getElementById(id).addEventListener('input', () => {
+                if(parseFloat(document.getElementById('sphereRadius').value) <= 0.05) {
+                    document.getElementById('sphereRadius').value = 0.05;
+                }
+                executeTransformationPipeline();
+            });
+        });
+
+        // --- Core Analytical Intersection Linear Mathematics Module ---
+        function executeTransformationPipeline() {
+            // Read standard environment variables vectors
+            const eye = new THREE.Vector3(
+                parseFloat(document.getElementById('eyeX').value) || 0,
+                parseFloat(document.getElementById('eyeY').value) || 0,
+                parseFloat(document.getElementById('eyeZ').value) || 0
+            );
+            const pixel = new THREE.Vector3(
+                parseFloat(document.getElementById('pixelX').value) || 0,
+                parseFloat(document.getElementById('pixelY').value) || 0,
+                parseFloat(document.getElementById('pixelZ').value) || 0
+            );
+            const sPos = new THREE.Vector3(
+                parseFloat(document.getElementById('sphereX').value) || 0,
+                parseFloat(document.getElementById('sphereY').value) || 0,
+                parseFloat(document.getElementById('sphereZ').value) || 0
+            );
+            const sRad = parseFloat(document.getElementById('sphereRadius').value) || 1.0;
+
+            // Step 1: Calculate World Space Ray Direction
+            const worldDir = new THREE.Vector3().subVectors(pixel, eye).normalize();
+
+            // Step 2: Build World Matrix transformation properties for primitive
+            // M = Translation * Scale
+            const worldMatrix = new THREE.Matrix4().makeTranslation(sPos.x, sPos.y, sPos.z);
+            const scaleMatrix = new THREE.Matrix4().makeScale(sRad, sRad, sRad);
+            worldMatrix.multiply(scaleMatrix);
+
+            // Step 3: Compute Inverse Matrix transformation to fetch Object Space representation
+            const invWorldMatrix = new THREE.Matrix4().copy(worldMatrix).invert();
+
+            // Step 4: Map incoming structural entities vectors down inside Object Space coordinates
+            const localEye = eye.clone().applyMatrix4(invWorldMatrix);
+            // Directions only receive orientation rotations and inverse scaling attributes maps
+            const localDir = worldDir.clone().transformDirection(invWorldMatrix);
+
+            // Step 5: Execute analytical hit matching logic mapping against Unit Sphere centered at origin
+            // Equation parameter structures: a*t^2 + b*t + c = 0
+            // Since unit space radius scale matches 1.0
+            const a = localDir.dot(localDir); 
+            const b = 2.0 * localEye.dot(localDir);
+            const c = localEye.dot(localEye) - 1.0;
+            const discriminant = b*b - 4.0*a*c;
+
+            let hitPointsWorld = [];
+            let tValues = [];
+            let mathHtml = ``;
+
+            // Analytical HTML step logging construction
+            mathHtml += `<div class="text-white border-b border-[#2c2c2e] pb-1 mb-2 font-semibold">1. Construct Forward Sphere Transformation Matrix ($M$)</div>`;
+            mathHtml += `<div>Translation ($T$) = [${sPos.x}, ${sPos.y}, ${sPos.z}] | Scale ($R$) = [${sRad}, ${sRad}, ${sRad}]</div>`;
+            mathHtml += `<div class="mt-1 text-gray-500">M = [${worldMatrix.elements.slice(0,4).map(v=>v.toFixed(1))}] ... full affine composite layout</div>`;
+
+            mathHtml += `<div class="text-white border-b border-[#2c2c2e] pb-1 mt-4 mb-2 font-semibold">2. Calculate Inverse Space Matrix ($M^{-1}$)</div>`;
+            mathHtml += `<div class="text-gray-500">Translates space back by $-T$ and divides vector scale by $1/R$.</div>`;
+            mathHtml += `<div class="text-blue-400">InvM Row 0: [${invWorldMatrix.elements[0].toFixed(3)}, ${invWorldMatrix.elements[4].toFixed(3)}, ${invWorldMatrix.elements[8].toFixed(3)}, ${invWorldMatrix.elements[12].toFixed(3)}]</div>`;
+            mathHtml += `<div class="text-blue-400">InvM Row 1: [${invWorldMatrix.elements[1].toFixed(3)}, ${invWorldMatrix.elements[5].toFixed(3)}, ${invWorldMatrix.elements[9].toFixed(3)}, ${invWorldMatrix.elements[13].toFixed(3)}]</div>`;
+            mathHtml += `<div class="text-blue-400">InvM Row 2: [${invWorldMatrix.elements[2].toFixed(3)}, ${invWorldMatrix.elements[6].toFixed(3)}, ${invWorldMatrix.elements[10].toFixed(3)}, ${invWorldMatrix.elements[14].toFixed(3)}]</div>`;
+
+            mathHtml += `<div class="text-white border-b border-[#2c2c2e] pb-1 mt-4 mb-2 font-semibold">3. Transform Ray into Object Space Coordinate Structure</div>`;
+            mathHtml += `<div>World Ray: Origin $O$=[${eye.x.toFixed(2)}, ${eye.y.toFixed(2)}, ${eye.z.toFixed(2)}], Dir $D$=[${worldDir.x.toFixed(2)}, ${worldDir.y.toFixed(2)}, ${worldDir.z.toFixed(2)}]</div>`;
+            mathHtml += `<div>Local Ray: $O_{local}$=[${localEye.x.toFixed(2)}, ${localEye.y.toFixed(2)}, ${localEye.z.toFixed(2)}], $D_{local}$=[${localDir.x.toFixed(2)}, ${localDir.y.toFixed(2)}, ${localDir.z.toFixed(2)}]</div>`;
+
+            mathHtml += `<div class="text-white border-b border-[#2c2c2e] pb-1 mt-4 mb-2 font-semibold">4. Process Quadratic Unit-Sphere Discriminant Evaluation</div>`;
+            mathHtml += `<div>Algebra: $a = ||D_{local}||^2 = ${a.toFixed(4)}$</div>`;
+            mathHtml += `<div>Algebra: $b = 2(O_{local} \\cdot D_{local}) = ${b.toFixed(4)}$</div>`;
+            mathHtml += `<div>Algebra: $c = ||O_{local}||^2 - 1 = ${c.toFixed(4)}$</div>`;
+            mathHtml += `<div>Discriminant ($\\Delta = b^2 - 4ac$): <span class="${discriminant >= 0 ? 'text-emerald-400' : 'text-red-400'} font-bold">${discriminant.toFixed(4)}</span></div>`;
+
+            if (discriminant < 0) {
+                mathHtml += `<div class="mt-2 text-red-400 font-semibold">&bull; No Real Roots. Ray misses sphere completely.</div>`;
+            } else {
+                const sqrtDisc = Math.sqrt(discriminant);
+                const t1 = (-b - sqrtDisc) / (2.0 * a);
+                const t2 = (-b + sqrtDisc) / (2.0 * a);
+
+                if (t1 >= 0) tValues.push({ t: t1, index: 1 });
+                if (t2 >= 0 && Math.abs(t2 - t1) > 0.001) tValues.push({ t: t2, index: 2 });
+
+                mathHtml += `<div class="mt-1 text-gray-300">&bull; Intersection Roots Intercept Parameters: t1 = ${t1.toFixed(4)}, t2 = ${t2.toFixed(4)}</div>`;
+                
+                tValues.forEach(item => {
+                    // Calculate spatial hit coordinate position vector back in standard world coordinates
+                    // World Position = Eye + t * WorldDirection
+                    const hitWorld = new THREE.Vector3().copy(eye).addScaledVector(worldDir, item.t);
+                    hitPointsWorld.push(hitWorld);
+                    mathHtml += `<div class="pl-2 border-l-2 border-emerald-500 my-1 text-emerald-400">`;
+                    mathHtml += `Hit #${item.index} (t=${item.t.toFixed(3)}) at World Pos Matrix: [${hitWorld.x.toFixed(2)}, ${hitWorld.y.toFixed(2)}, ${hitWorld.z.toFixed(2)}]</div>`;
+                });
+
+                if (tValues.length > 0) {
+                    // Sort collection to find structural matching entry with lowest parameter scalar value
+                    tValues.sort((x, y) => x.t - y.t);
+                    mathHtml += `<div class="mt-2 text-amber-400 font-bold">&rArr; Closest Visible Target Intersection to Eye: Hit #${tValues[0].index} (t = ${tValues[0].t.toFixed(3)})</div>`;
+                } else {
+                    mathHtml += `<div class="mt-2 text-yellow-500 font-semibold">&bull; Sphere is entirely behind view camera boundaries.</div>`;
+                }
+            }
+
+            document.getElementById('mathStepsOutput').innerHTML = mathHtml;
+            update3DSceneVisuals(eye, pixel, worldDir, sPos, sRad, hitPointsWorld);
+        }
+
+        // --- Three.js Environment Rendering & Component Context ---
+        let scene, camera, renderer, labelsOverlay;
+        let sphereMesh, eyeMarker, pixelPlane, pixelMarker;
+        let rayVisualLine, hitMarkers = [];
+
+        function init3DSpace() {
+            const container = document.getElementById('canvas-container');
+            labelsOverlay = document.getElementById('labels-overlay');
+            
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 100);
+            camera.position.set(4, 5, 8);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(renderer.domElement);
+
+            const gridHelper = new THREE.GridHelper(12, 24, 0x3a3a3c, 0x222224);
+            gridHelper.position.y = -1.5; // Offset baseline tracking space
+            scene.add(gridHelper);
+
+            // Instantiate geometric mesh representations
+            sphereMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(1, 32, 32),
+                new THREE.MeshBasicMaterial({ color: 0x007aff, wireframe: true, transparent: true, opacity: 0.4 })
+            );
+            scene.add(sphereMesh);
+
+            eyeMarker = new THREE.Mesh(
+                new THREE.SphereGeometry(0.08, 16, 16),
+                new THREE.MeshBasicMaterial({ color: 0xffffff })
+            );
+            scene.add(eyeMarker);
+
+            pixelMarker = new THREE.Mesh(
+                new THREE.SphereGeometry(0.05, 16, 16),
+                new THREE.MeshBasicMaterial({ color: 0xff9500 })
+            );
+            scene.add(pixelMarker);
+
+            // Simulated screen pixel frame plane guide outline configuration
+            const planeGeo = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(-1, 1.5, 0), new THREE.Vector3(-1, -0.5, 0),
+                new THREE.Vector3(-1, -0.5, 0), new THREE.Vector3(-1, -0.5, 4),
+                new THREE.Vector3(-1, -0.5, 4), new THREE.Vector3(-1, 1.5, 4),
+                new THREE.Vector3(-1, 1.5, 4), new THREE.Vector3(-1, 1.5, 0)
+            ]);
+            pixelPlane = new THREE.LineSegments(planeGeo, new THREE.LineBasicMaterial({ color: 0x3a3a3c, opacity: 0.5, transparent: true }));
+            scene.add(pixelPlane);
+
+            rayVisualLine = new THREE.Line(
+                new THREE.BufferGeometry(),
+                new THREE.LineBasicMaterial({ color: 0xff9500, dashSize: 0.2, gapSize: 0.1 })
+            );
+            scene.add(rayVisualLine);
+
+            // Interaction controls orbit loops
+            let isDragging = false, prevMousePos = { x: 0, y: 0 };
+            let theta = 0.5, phi = 0.3, radius = 10;
+
+            const updateCameraCoords = () => {
+                camera.position.x = radius * Math.sin(theta) * Math.cos(phi);
+                camera.position.y = Math.max(-1.0, radius * Math.sin(phi)); 
+                camera.position.z = radius * Math.cos(theta) * Math.cos(phi);
+                camera.lookAt(0, 0.2, 0);
+            };
+            updateCameraCoords();
+
+            container.addEventListener('mousedown', () => isDragging = true);
+            container.addEventListener('mousemove', (e) => {
+                const rect = container.getBoundingClientRect();
+                const offsetX = e.clientX - rect.left;
+                const offsetY = e.clientY - rect.top;
+                
+                const delta = { x: offsetX - prevMousePos.x, y: offsetY - prevMousePos.y };
+                if (isDragging) {
+                    theta -= delta.x * 0.006;
+                    phi = Math.max(-Math.PI/6, Math.min(Math.PI/2.2, phi + delta.y * 0.006));
+                    updateCameraCoords();
+                }
+                prevMousePos = { x: offsetX, y: offsetY };
+            });
+            window.addEventListener('mouseup', () => isDragging = false);
+            container.addEventListener('wheel', (e) => {
+                radius = Math.max(3, Math.min(20, radius + e.deltaY * 0.006));
+                updateCameraCoords();
+                e.preventDefault();
+            }, { passive: false });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            });
+
+            function renderLoop() {
+                requestAnimationFrame(renderLoop);
+                renderer.render(scene, camera);
+                projectOverlayLabels(container);
+            }
+            renderLoop();
+        }
+
+        let runtimeUiLabels = [];
+        function projectOverlayLabels(container) {
+            const widthHalf = container.clientWidth / 2;
+            const heightHalf = container.clientHeight / 2;
+            const tempV = new THREE.Vector3();
+            labelsOverlay.innerHTML = '';
+
+            runtimeUiLabels.forEach(labelItem => {
+                tempV.copy(labelItem.pos).project(camera);
+                if(tempV.z <= 1) {
+                    const x = (tempV.x * widthHalf) + widthHalf;
+                    const y = -(tempV.y * heightHalf) + heightHalf;
+                    const div = document.createElement('div');
+                    div.className = 'three-label';
+                    div.style.left = `${x}px`;
+                    div.style.top = `${y - 10}px`; 
+                    div.innerHTML = labelItem.text;
+                    labelsOverlay.appendChild(div);
+                }
+            });
+        }
+
+        function update3DSceneVisuals(eye, pixel, dir, sPos, sRad, hits) {
+            // Reposition basic system anchors
+            eyeMarker.position.copy(eye);
+            pixelMarker.position.copy(pixel);
+            
+            sphereMesh.position.copy(sPos);
+            sphereMesh.scale.set(sRad, sRad, sRad);
+
+            // Reconstruct Ray extension visualization parameters line tracking profiles
+            // Make ray stretch past system space context bounds symmetrically
+            const rayFarReach = new THREE.Vector3().copy(eye).addScaledVector(dir, 15.0);
+            rayVisualLine.geometry.setFromPoints([eye, rayFarReach]);
+
+            // Flush old collection indicators
+            hitMarkers.forEach(m => scene.remove(m));
+            hitMarkers = [];
+            runtimeUiLabels = [
+                { pos: eye, text: `Eye (O)` },
+                { pos: pixel, text: `Pixel (P)` },
+                { pos: sPos, text: `Sphere Center` }
+            ];
+
+            // Render matching visual intersection flags elements
+            hits.forEach((hitPos, index) => {
+                const hitDot = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.07, 16, 16),
+                    new THREE.MeshBasicMaterial({ color: index === 0 ? 0x30d158 : 0xff3b30 })
+                );
+                hitDot.position.copy(hitPos);
+                scene.add(hitDot);
+                hitMarkers.push(hitDot);
+
+                runtimeUiLabels.push({
+                    pos: hitPos,
+                    text: `Hit #${index + 1} ${index === 0 ? '(Closest)' : ''}`
+                });
+            });
+        }
+
+        window.onload = () => {
+            init3DSpace();
+            executeTransformationPipeline();
+        };
+    </script>
+</body>
+</html>
